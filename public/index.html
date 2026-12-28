@@ -9,28 +9,43 @@
   <script type="module" src="/main.js"></script>
 </head>
 <body>
-  <header>
-    <strong>🐔 Shout Hop</strong>
-    <span><span id="me"></span> <a href="/auth/logout" lang="en">Sign out</a></span>
-  </header>
-  <main>
-    <div id="stage">
-      <canvas id="c" role="img" aria-label="A chicken that flies higher the louder you shout"></canvas>
-      <section id="panel" aria-live="polite">
+  <canvas id="c" role="img" aria-label="A chicken that flies higher the louder you shout"></canvas>
+
+  <div id="hud" aria-hidden="true">
+    <div class="glass" id="stats"><b id="score">0</b><span id="lives"></span></div>
+    <div id="call"><strong id="word"></strong><span id="hint"></span></div>
+    <div class="glass" id="bird"></div>
+    <div id="meter"><i id="fill"></i><i id="need"></i></div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="menu">
+    <header>
+      <strong>🐔 Shout Hop</strong>
+      <span><span id="me"></span> <a href="/auth/logout" lang="en">Sign out</a></span>
+    </header>
+    <main>
+      <section id="panel" class="glass" aria-live="polite">
         <h1 id="title">चीखो और उड़ो!</h1>
         <p id="text">जितना ज़ोर से चीखोगे, मुर्गी उतना ऊपर उड़ेगी। जितना लंबा खींचोगे, उतनी देर हवा में रहेगी।</p>
         <p id="sub" lang="en">Shout louder to fly higher. Hold it longer to stay up. Your voice stays in your browser: nothing is recorded or sent.</p>
         <div id="buttons">
-          <button id="mic">🎤 चीखना शुरू करो</button>
-          <button id="keys" class="quiet" lang="en">Practise: hold space or touch</button>
+          <button id="mic"><span id="micword">🎤 चीखना शुरू करो</span><small lang="en">Play with your voice</small></button>
+          <button id="keys" class="quiet" lang="en">Practise<small>Hold space or touch</small></button>
         </div>
+        <ul id="how" lang="en">
+          <li><b>Pot</b>Short shout</li>
+          <li><b>Crocodiles</b>Long shout</li>
+          <li><b>Wall</b>Loud shout</li>
+          <li><b>Truck</b>Loud and long</li>
+        </ul>
       </section>
-    </div>
-    <section id="board">
-      <h2>🏆 सबसे बड़े चिल्लाने वाले</h2>
-      <ol id="scores"></ol>
-      <p id="boardnote"></p>
-    </section>
-  </main>
+      <section id="board" class="glass">
+        <h2>🏆 सबसे बड़े चिल्लाने वाले</h2>
+        <ol id="scores"></ol>
+        <p id="boardnote"></p>
+      </section>
+    </main>
+  </div>
 </body>
 </html>

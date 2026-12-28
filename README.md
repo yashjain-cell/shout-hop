@@ -23,4 +23,4 @@ Tests: `npm test`. Set `DATABASE_URL` to include the login and leaderboard test.
 
 ## Tuning
 
-Obstacle heights, hold times, gaps and speed are in `spawn()` and `step()` in `public/game.js`.
+The 3D scene is in `public/scene.js`, drawn with Three.js. Obstacle heights, hold times, gaps and speed are in `spawn()` and `step()` in `public/game.js`.

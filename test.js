@@ -81,7 +81,8 @@ test('login and leaderboard', { skip: !process.env.DATABASE_URL && 'needs DATABA
   const email = `test-${Date.now()}@coditas.com`;
   const { status, session, tx } = await signIn(email);
   assert.equal(status, 302);
-  assert.equal((await get('/', session)).status, 200);
+  for (const path of ['/', '/main.js', '/scene.js', '/three.module.js', '/three.core.js'])
+    assert.equal((await get(path, session)).status, 200, path);
   assert.equal((await get('/api/me', tx.replace('login=', 'session='))).status, 401, 'login cookie is not a session');
 
   const save = (body) => fetch(`${base}/api/scores`, {

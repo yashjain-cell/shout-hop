@@ -1,5 +1,5 @@
 // The rules of the game. No DOM and no audio, so test.js can play it.
-export const W = 960;
+export const W = 1400; // where obstacles start, far enough to see them coming
 export const FLY = 330; // altitude in px at full shout (level 1)
 export const CHICKEN = { x: 160, w: 44 };
 

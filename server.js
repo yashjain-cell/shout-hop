@@ -164,6 +164,9 @@ const FILES = {
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/main.js': ['main.js', 'text/javascript; charset=utf-8'],
   '/game.js': ['game.js', 'text/javascript; charset=utf-8'],
+  '/scene.js': ['scene.js', 'text/javascript; charset=utf-8'],
+  '/three.module.js': ['../node_modules/three/build/three.module.js', 'text/javascript; charset=utf-8', 'private, max-age=86400'],
+  '/three.core.js': ['../node_modules/three/build/three.core.js', 'text/javascript; charset=utf-8', 'private, max-age=86400'],
 };
 
 async function handle(req, res) {
@@ -194,7 +197,7 @@ async function handle(req, res) {
   const file = req.method === 'GET' && Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
   if (!file) return json(res, 404, { error: 'Not found' });
   const body = await readFile(new URL(`public/${file[0]}`, import.meta.url));
-  res.writeHead(200, { 'content-type': file[1], 'cache-control': 'no-cache' });
+  res.writeHead(200, { 'content-type': file[1], 'cache-control': file[2] || 'no-cache' });
   res.end(body);
 }
 
