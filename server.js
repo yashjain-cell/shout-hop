@@ -107,10 +107,13 @@ async function callback(req, res, url) {
   res.end();
 }
 
+const LOGIN_PAGE = await readFile(new URL('public/login.html', import.meta.url), 'utf8');
+
+// `message` goes in as HTML: pass fixed text only.
 function page(res, status, message, headers = {}) {
-  res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', ...headers });
-  res.end(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Shout Hop</title>
-<h1>🐔 Shout Hop</h1><p>${message}</p><p><a href="/auth/login">Sign in with Coditas</a></p></html>`);
+  const notice = message && `<p class="notice${status >= 400 ? ' bad' : ''}" role="status">${message}</p>`;
+  res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...headers });
+  res.end(LOGIN_PAGE.replace('<!--notice-->', notice));
 }
 
 function json(res, status, data) {
@@ -165,9 +168,16 @@ const FILES = {
   '/main.js': ['main.js', 'text/javascript; charset=utf-8'],
   '/game.js': ['game.js', 'text/javascript; charset=utf-8'],
   '/scene.js': ['scene.js', 'text/javascript; charset=utf-8'],
+  '/hen.wav': ['hen.wav', 'audio/wav', 'private, max-age=86400'],
   '/three.module.js': ['../node_modules/three/build/three.module.js', 'text/javascript; charset=utf-8', 'private, max-age=86400'],
   '/three.core.js': ['../node_modules/three/build/three.core.js', 'text/javascript; charset=utf-8', 'private, max-age=86400'],
 };
+
+async function sendFile(res, [path, type, cache = 'no-cache']) {
+  const body = await readFile(new URL(`public/${path}`, import.meta.url));
+  res.writeHead(200, { 'content-type': type, 'cache-control': cache });
+  res.end(body);
+}
 
 async function handle(req, res) {
   const url = new URL(req.url, BASE);
@@ -181,13 +191,20 @@ async function handle(req, res) {
     return json(res, 200, { ok: true });
   }
   if (route === 'GET /auth/login') return login(req, res);
-  if (route === 'GET /auth/callback') return callback(req, res, url);
+  if (route === 'GET /auth/callback')
+    return callback(req, res, url).catch((e) => {
+      console.error('Login failed:', e.message);
+      page(res, 502, 'We could not reach Potato to sign you in. Please try again.');
+    });
   if (route === 'GET /auth/logout') return page(res, 200, 'You are signed out.', { 'set-cookie': cookie('session', '', 0) });
+
+  if (route === 'GET /login.css') return sendFile(res, ['login.css', 'text/css; charset=utf-8']);
 
   const user = await currentUser(req);
   if (!user) {
     if (url.pathname.startsWith('/api/')) return json(res, 401, { error: 'Sign in first' });
-    res.writeHead(302, { location: '/auth/login' });
+    if (route === 'GET /') return page(res, 200, '');
+    res.writeHead(302, { location: '/' });
     return res.end();
   }
   if (route === 'GET /api/me') return json(res, 200, { name: user.name });
@@ -196,9 +213,7 @@ async function handle(req, res) {
 
   const file = req.method === 'GET' && Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
   if (!file) return json(res, 404, { error: 'Not found' });
-  const body = await readFile(new URL(`public/${file[0]}`, import.meta.url));
-  res.writeHead(200, { 'content-type': file[1], 'cache-control': file[2] || 'no-cache' });
-  res.end(body);
+  return sendFile(res, file);
 }
 
 http

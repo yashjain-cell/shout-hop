@@ -24,3 +24,8 @@ Tests: `npm test`. Set `DATABASE_URL` to include the login and leaderboard test.
 ## Tuning
 
 The 3D scene is in `public/scene.js`, drawn with Three.js. Obstacle heights, hold times, gaps and speed are in `spawn()` and `step()` in `public/game.js`.
+
+## Credits
+
+`public/hen.wav` is from "Hen announcing she's lain an egg" by alys (PDSounds), public domain, via
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hen_announcing_shes_lain_an_egg.ogg).

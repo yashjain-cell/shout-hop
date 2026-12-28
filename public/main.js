@@ -81,22 +81,48 @@ async function calibrate() {
   home('😴 आवाज़ नहीं आई', `No voice heard from "${label}". Check that it is not muted and is the right microphone for this site, then try again.`);
 }
 
-// A rubber-chicken squawk.
-function squawk() {
-  if (!voice) return;
-  const { context } = voice;
+// ---------- the hen's voice ----------
+
+// Parts of hen.wav, a recording of a real hen, as [start, end] in seconds.
+const CLUCKS = [[0.38, 0.95], [0.98, 1.62], [1.78, 2.4], [4.38, 4.98]];
+const SQUAWK = [4.38, 5.6];
+const PITCH = { Chick: 1.3, Hen: 1, Rooster: 0.88, Peacock: 0.94, Falcon: 0.8 };
+let sound; // { context, hen } after the first click
+let quietUntil = 0;
+
+function openSound() {
+  if (sound) return sound.context.resume();
+  sound = { context: new AudioContext() };
+  fetch('/hen.wav')
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`hen.wav: ${r.status}`))))
+    .then((data) => sound.context.decodeAudioData(data))
+    .then((hen) => { sound.hen = hen; })
+    .catch((e) => console.error('The game plays without the hen:', e));
+}
+
+function sing([from, to], volume) {
+  if (!sound?.hen) return;
+  const { context, hen } = sound;
   const now = context.currentTime;
-  const osc = context.createOscillator();
+  const source = context.createBufferSource();
   const gain = context.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(500, now);
-  osc.frequency.linearRampToValueAtTime(1150, now + 0.1);
-  osc.frequency.linearRampToValueAtTime(380, now + 0.45);
-  gain.gain.setValueAtTime(0.12, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
-  osc.connect(gain).connect(context.destination);
-  osc.start(now);
-  osc.stop(now + 0.45);
+  const pitch = PITCH[birdFor(game.score).en] * (0.95 + Math.random() * 0.1);
+  const end = now + (to - from) / pitch;
+  source.buffer = hen;
+  source.playbackRate.value = pitch;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+  gain.gain.setValueAtTime(volume, end - 0.03);
+  gain.gain.linearRampToValueAtTime(0, end);
+  source.connect(gain).connect(context.destination);
+  source.start(now, from, to - from);
+  // The microphone hears the speakers too. After this gap only the player's own voice is left,
+  // so the hen can never keep herself in the air.
+  quietUntil = end + 0.35;
+}
+
+function cluckInFlight() {
+  if (sound && game.level > 0.12 && game.alt > 15 && sound.context.currentTime > quietUntil) sing(pick(CLUCKS), 0.55);
 }
 
 function currentLevel(dt) {
@@ -119,6 +145,7 @@ const home = (title, sub) => show(title, 'ठीक करके फिर स�
 async function start(keys) {
   $('buttons').hidden = true;
   useKeys = keys;
+  openSound();
   try {
     if (!keys) {
       if (!voice) show('🎤 माइक चालू करो', 'ब्राउज़र पूछे तो "Allow" दबाओ।', 'Allow the microphone when your browser asks.');
@@ -218,12 +245,13 @@ function frame(now) {
   if (playing) {
     step(game, currentLevel(dt), dt);
     moved += game.speed * dt;
+    cluckInFlight();
     for (const event of game.events.splice(0)) {
       if (event === 'over') finish();
       else {
         toast = { text: pick(event === 'hit' ? TEASE : PRAISE), until: game.t + 1.3 };
         if (event === 'hit') {
-          squawk();
+          sing(SQUAWK, 0.8);
           scene.hit();
         }
       }

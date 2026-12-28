@@ -1,0 +1,39 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; overflow-x: hidden;
+  color: #fff7e6; font-family: "Baloo 2", "Nirmala UI", "Kohinoor Devanagari", "Noto Sans Devanagari", system-ui, sans-serif;
+  background:
+    radial-gradient(circle at 82% 16%, #fff6cf 0 50px, #ffe08a99 54px, #ffe08a00 190px),
+    radial-gradient(70% 34% at 12% 104%, #4f9a4c 99%, #0000),
+    radial-gradient(80% 28% at 88% 104%, #3c8445 99%, #0000),
+    linear-gradient(#6fb3d6, #bfe0e4 58%, #ffe3ae) fixed;
+}
+main {
+  width: min(430px, 100%); padding: 0 28px 28px; margin-top: 84px; text-align: center; border-radius: 28px;
+  background: linear-gradient(160deg, #12362ff2, #0a1f1cf7);
+  box-shadow: inset 0 1px 0 #ffffff40, inset 0 -3px 0 #0006, 0 24px 50px -12px #0a1f1c99, 0 6px 14px #0a1f1c55;
+}
+svg { display: block; width: 210px; height: 190px; margin: -92px auto 4px; overflow: visible; }
+.hen { animation: hop 1.8s ease-in-out infinite; }
+.wing { transform-box: fill-box; transform-origin: 90% 20%; animation: flap .45s ease-in-out infinite alternate; }
+.wave { animation: shout 1.8s ease-out infinite; }
+.wave + .wave { animation-delay: .15s; }
+.wave + .wave + .wave { animation-delay: .3s; }
+@keyframes hop { 50% { transform: translateY(-14px); } }
+@keyframes flap { to { transform: rotate(16deg); } }
+@keyframes shout { 0%, 100% { opacity: .15; } 40% { opacity: 1; } }
+.brand { margin: 0; font-size: 17px; font-weight: 700; color: #ffd972; }
+h1 { margin: 2px 0 8px; font-size: clamp(32px, 9vw, 44px); line-height: 1.25; color: #ffc93c; text-shadow: 0 2px 0 #a34a08, 0 4px 0 #7a3405, 0 10px 18px #000a; }
+.text { margin: 0 0 22px; font-size: 17px; line-height: 1.5; }
+.notice { margin: 0 0 20px; padding: 12px 16px; border-radius: 14px; line-height: 1.45; color: #3a2405; background: #ffe08a; }
+.notice.bad { color: #5c1204; background: #ffd9cc; }
+a.go {
+  display: block; padding: 14px 20px; border-radius: 18px; color: #fff; text-decoration: none; font-size: 20px; font-weight: 800;
+  background: linear-gradient(#d9480f, #b93206); text-shadow: 0 2px 2px #0007;
+  box-shadow: inset 0 2px 1px #ffffffa6, 0 10px 0 #7a1d03, 0 20px 18px 2px #000a; transition: transform .12s, box-shadow .12s;
+}
+a.go:hover { background: linear-gradient(#e2541a, #c43a0b); }
+a.go:active { transform: translateY(8px); box-shadow: inset 0 2px 1px #ffffffa6, 0 2px 0 #7a1d03, 0 5px 8px #000a; }
+a.go:focus-visible { outline: 4px solid #fff; outline-offset: 4px; }
+.small { margin: 32px 0 0; font-size: 14px; line-height: 1.5; color: #c9dcd3; }
+@media (prefers-reduced-motion: reduce) { .hen, .wing, .wave { animation: none; } a.go { transition: none; } }
