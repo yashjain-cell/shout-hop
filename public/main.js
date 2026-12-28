@@ -11,7 +11,7 @@ const TEASE = ['अरे मुर्गी!', 'नाश्ता नहीं
 
 let game = newGame();
 let playing = false;
-let voice; // { read, context } once the microphone is on
+let voice; // { read, context, label, close } once the microphone is on
 let useKeys = false;
 let calibration; // { floor, max }
 let held = false;
@@ -42,31 +42,43 @@ async function openMic() {
     for (const s of samples) sum += s * s;
     return Math.max(-90, 10 * Math.log10(sum / samples.length + 1e-12));
   };
-  return { read, context };
+  const close = () => {
+    for (const track of stream.getTracks()) track.stop();
+    context.close();
+  };
+  return { read, context, label: stream.getAudioTracks()[0].label, close };
 }
 
-// Loudness that `share` of the samples stay under, over `ms`.
-async function measure(ms, share) {
+const at = (heard, share) => heard.sort((a, b) => a - b)[Math.floor(heard.length * share)];
+
+// Listens for up to `ms`, moving the bar on the panel. Stops early once `enough` says so.
+async function listen(ms, enough = () => false) {
   const heard = [];
-  for (const end = performance.now() + ms; performance.now() < end; await sleep(30)) {
+  $('heard').hidden = false;
+  for (const end = performance.now() + ms; performance.now() < end && !enough(heard); await sleep(30)) {
     if (!voice) throw new Error('Microphone lost');
-    heard.push(voice.read());
+    const db = voice.read();
+    heard.push(db);
+    $('heardbar').style.transform = `scaleX(${Math.min(1, Math.max(0, (db + 75) / 65))})`;
   }
-  return heard.sort((a, b) => a - b)[Math.floor(heard.length * share)];
+  return heard;
 }
 
+// Learns this room's quiet and this player's voice. Normal speech is enough to start.
 async function calibrate() {
   show('🤫 चुप रहो…', 'दो सेकंड बिल्कुल शांत।', 'Stay quiet for two seconds.');
   await sleep(400);
-  const floor = await measure(1600, 0.8);
-  for (;;) {
-    show('📢 अब चीखो: हाऽऽऽऽऽ!', 'पूरी ताक़त से, रुकना मत!', 'Shout HAAAAA as loud as you will in the game.');
-    await sleep(700);
-    const max = await measure(2000, 0.7);
-    if (max - floor >= 15) return { floor, max };
-    show('😴 बस इतना?', 'मुर्गी को सुनाई नहीं दिया। फिर से!', 'Too quiet. Try again, or move closer to the mic.');
-    await sleep(1800);
-  }
+  // A low share, so talking a little here does no harm. Some microphones send pure silence when it
+  // is quiet, so the floor has a minimum: without it, room noise would count as a voice.
+  const floor = Math.max(-62, at(await listen(1600), 0.3));
+  show('📢 अब चीखो: हाऽऽऽऽऽ!', 'पूरी ताक़त से, रुकना मत!', 'Shout HAAAAA as loud as you will in the game. The bar shows what the microphone hears.');
+  const loud = (heard) => heard.filter((db) => db > floor + 9);
+  const heard = await listen(10_000, (all) => loud(all).length >= 30); // about a second of voice
+  if (loud(heard).length >= 10) return { floor, max: Math.max(floor + 14, at(loud(heard), 0.7)) };
+  const label = voice.label;
+  voice.close();
+  voice = undefined; // so the next try can use another microphone
+  home('😴 आवाज़ नहीं आई', `No voice heard from "${label}". Check that it is not muted and is the right microphone for this site, then try again.`);
 }
 
 // A rubber-chicken squawk.
@@ -96,6 +108,7 @@ function currentLevel(dt) {
 // ---------- screens ----------
 
 function show(title, text, sub, buttons = false) {
+  $('heard').hidden = true;
   $('title').textContent = title;
   $('text').textContent = text;
   $('sub').textContent = sub;
@@ -108,8 +121,10 @@ async function start(keys) {
   useKeys = keys;
   try {
     if (!keys) {
+      if (!voice) show('🎤 माइक चालू करो', 'ब्राउज़र पूछे तो "Allow" दबाओ।', 'Allow the microphone when your browser asks.');
       voice ??= await openMic();
       calibration ??= await calibrate();
+      if (!calibration) return;
     }
   } catch (e) {
     console.error(e);
@@ -127,6 +142,7 @@ async function finish() {
   playing = false;
   const { score, bestScream } = game;
   const bird = birdFor(score);
+  if (!useKeys && !score) calibration = undefined; // it may have measured wrong, so measure again
   show(
     `तुम हो: ${bird.name}!`,
     `स्कोर ${score} · सबसे लंबी चीख ${bestScream.toFixed(1)} सेकंड`,
