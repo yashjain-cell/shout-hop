@@ -1,0 +1,26 @@
+# Shout Hop 🐔
+
+Shout to make the chicken fly. Louder is higher, longer stays up. Coditas login only.
+Audio is measured in the browser and never leaves it.
+
+## Run locally
+
+```sh
+docker run -d --name shout-hop-db -e POSTGRES_PASSWORD=dev -p 5433:5432 postgres:16-alpine
+cp .env.example .env
+npm install
+npm run dev                # http://localhost:3000
+```
+
+Tests: `npm test`. Set `DATABASE_URL` to include the login and leaderboard test.
+
+## Deploy on Coditas Lab
+
+`lab.yml` describes the app. Set these in the lab UI:
+
+- `POTATO_CLIENT_ID`, `POTATO_CLIENT_SECRET`: a Potato client with redirect address `https://shout-hop.coditas.net/auth/callback`
+- `SESSION_SECRET`: 32 or more random characters
+
+## Tuning
+
+Obstacle heights, hold times, gaps and speed are in `spawn()` and `step()` in `public/game.js`.

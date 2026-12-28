@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shout Hop: चीखो और उड़ो!</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐔%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body>
+  <header>
+    <strong>🐔 Shout Hop</strong>
+    <span><span id="me"></span> <a href="/auth/logout" lang="en">Sign out</a></span>
+  </header>
+  <main>
+    <div id="stage">
+      <canvas id="c" role="img" aria-label="A chicken that flies higher the louder you shout"></canvas>
+      <section id="panel" aria-live="polite">
+        <h1 id="title">चीखो और उड़ो!</h1>
+        <p id="text">जितना ज़ोर से चीखोगे, मुर्गी उतना ऊपर उड़ेगी। जितना लंबा खींचोगे, उतनी देर हवा में रहेगी।</p>
+        <p id="sub" lang="en">Shout louder to fly higher. Hold it longer to stay up. Your voice stays in your browser: nothing is recorded or sent.</p>
+        <div id="buttons">
+          <button id="mic">🎤 चीखना शुरू करो</button>
+          <button id="keys" class="quiet" lang="en">Practise: hold space or touch</button>
+        </div>
+      </section>
+    </div>
+    <section id="board">
+      <h2>🏆 सबसे बड़े चिल्लाने वाले</h2>
+      <ol id="scores"></ol>
+      <p id="boardnote"></p>
+    </section>
+  </main>
+</body>
+</html>

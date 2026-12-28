@@ -1,0 +1,19 @@
+version: 1
+name: shout-hop
+runtime: node22
+size: small
+build:
+  install: npm ci
+services:
+  web:
+    start: node server.js
+    port: 3000
+    healthcheck: /health
+database:
+  postgres: 16
+env:
+  NODE_ENV: production
+secrets:
+  - POTATO_CLIENT_ID
+  - POTATO_CLIENT_SECRET
+  - SESSION_SECRET
