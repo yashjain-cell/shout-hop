@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import http from 'node:http';
 import test from 'node:test';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
-import { CHICKEN, FLY, newGame, nextObstacle, step, stretch, toLevel } from './public/game.js';
+import { CHICKEN, FLY, GOAL, LOOKS, newGame, nextObstacle, OPENING, step, stretch, toLevel } from './public/game.js';
 
 const play = (levelFor, seconds, rand) => {
   const g = newGame(rand);
@@ -13,20 +13,38 @@ const play = (levelFor, seconds, rand) => {
 };
 const seeded = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
-test('a player who shouts at the meter mark, half a second early, is never hit', () => {
+test('a player who shouts at the meter mark, half a second early, is never hit and wins', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const g = play((g) => {
       const o = nextObstacle(g);
       return o && o.x - CHICKEN.x - CHICKEN.w < g.speed * 0.5 ? o.need : 0;
     }, 300, seeded(seed));
     assert.equal(g.lives, 3, `seed ${seed}`);
-    assert.ok(g.count > 60 && g.score > 900);
+    assert.ok(g.won && g.over && g.t < 240, `seed ${seed} took ${g.t}s`);
+    assert.equal(g.bonus, 300);
+    assert.ok(g.score >= GOAL + 300 && g.score < GOAL + 350);
   }
+});
+
+test('the opening shows every new obstacle once, then all of them are mixed', () => {
+  const seen = [];
+  for (let seed = 1; seed <= 20; seed++) {
+    const mine = [];
+    play((g) => {
+      const o = g.obstacles.at(-1);
+      if (o && !mine.includes(o)) mine.push(o);
+      return 1;
+    }, 90, seeded(seed));
+    assert.deepEqual(mine.slice(0, 5).map((o) => o.look), OPENING);
+    for (const o of mine) assert.equal(o.kind, LOOKS[o.look].kind);
+    seen.push(...mine.slice(5).map((o) => o.look));
+  }
+  assert.deepEqual([...new Set(seen)].sort(), Object.keys(LOOKS).sort());
 });
 
 test('silence loses, and a half-hearted shout cannot pass a big obstacle', () => {
   assert.equal(play(() => 0, 60).score, 0);
-  assert.ok(play(() => 0, 60).over);
+  assert.ok(play(() => 0, 60).over && !play(() => 0, 60).won);
   assert.ok(play(() => 0.4, 120).over);
 });
 

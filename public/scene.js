@@ -1,6 +1,6 @@
 // Everything you see in 3D. It reads the game state and never changes it.
 import * as THREE from '/three.module.js';
-import { birdFor, CHICKEN, W } from './game.js';
+import { birdFor, CHICKEN, LOOKS, W } from './game.js';
 
 const PX = 1 / 50; // game pixels to world units
 const TILE = 40; // the scenery repeats every 40 units
@@ -216,6 +216,50 @@ function makeObstacles() {
   const glass = mat('#16323f', 0.05, { clearcoat: 1 });
   const lamp = mat('#ff2a18', 0.3, { emissive: '#ff1500', emissiveIntensity: 1.2 });
 
+  const skin = mat('#a8693f', 0.6);
+  const cotton = mat('#fbf7ee', 0.9);
+  const saffron = mat('#f2711c', 0.8);
+  const sheet = mat('#2f6fb0', 0.9);
+  const hair = mat('#2a211d', 0.8);
+  const timber = mat('#7a4522', 0.6);
+  const brass = gloss('#e8ab2c', { metalness: 0.25 });
+  const aluminium = mat('#dfe3e8', 0.3, { metalness: 0.35, clearcoat: 1 });
+  const fire = mat('#ffb01f', 0.5, { emissive: '#ff5a00', emissiveIntensity: 2 });
+  const steam = mat('#fff', 1, { transparent: true, opacity: 0.6, depthWrite: false, emissive: '#fff', emissiveIntensity: 0.35 });
+  const buff = mat('#35323a', 0.45, { clearcoat: 0.6, clearcoatRoughness: 0.35 });
+  const muzzle = mat('#77707a', 0.6);
+  const horny = gloss('#1b181a');
+  const elephantSkin = mat('#8d8791', 0.8);
+  const earPink = mat('#c79a9c', 0.8);
+  const white = gloss('#fff');
+  const pistachio = mat('#8fae3f', 0.7);
+  const weave = mat('#fff', 0.9, {
+    map: paint(256, 512, (c, w, h) => {
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
+        c.fillStyle = (x + y) % 2 ? '#f3dfb4' : (x + y) % 4 ? '#d1335b' : '#c9a268';
+        c.fillRect(x * 16, y * 16, 15, 15);
+      }
+    }),
+  });
+  const crumbs = speckle('#f39a1f', ['#ffc04a', '#d97708', '#ffb02e', '#e8860f'], 5000, 9);
+  const sweet = mat('#fff', 0.45, { map: paint(512, 512, crumbs), clearcoat: 0.5, clearcoatRoughness: 0.4 });
+  sweet.bumpMap = sweet.map;
+  sweet.bumpScale = 4;
+  const snore = new THREE.MeshBasicMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    map: paint(128, 128, (c, w, h) => {
+      c.font = '900 110px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.lineWidth = 14;
+      c.lineJoin = 'round';
+      c.strokeStyle = '#1c57a5';
+      c.strokeText('Z', w / 2, h / 2);
+      c.fillStyle = '#fff';
+      c.fillText('Z', w / 2, h / 2);
+    }),
+  });
+
   const bricks = (forBump) => (c, w, h) => {
     c.fillStyle = forBump ? '#222' : '#b8a892';
     c.fillRect(0, 0, w, h);
@@ -248,6 +292,12 @@ function makeObstacles() {
       c.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
     }
   };
+  const cloth = gloss('#fff', {
+    map: paint(1024, 512, (c, w, h) => {
+      frame(c, w, h, '#a3123c');
+      for (let x = 110; x < w; x += 134) for (const y of [150, 256, 362]) flower(c, x, y, 44);
+    }),
+  });
   const word = (c, value, x, y, size, color, width) => {
     c.font = `900 ${size}px "Baloo 2", "Nirmala UI", "Noto Sans Devanagari", sans-serif`;
     c.textAlign = 'center';
@@ -311,8 +361,194 @@ function makeObstacles() {
     };
   }
 
+  // Each builder may return a function to move its parts: (t, awake, x), where awake is the seconds
+  // since the player's shout reached it (0 before that) and x is its distance ahead of the bird.
+  const pop = (awake, speed = 7) => 1 - Math.exp(-speed * awake); // 0 to 1, quickly
+  function pond(g, w) {
+    add(g, slab(w + 0.5, 0.16, 4.9, 0.07), stone, w / 2, 0.02, 0);
+    add(g, new THREE.BoxGeometry(w, 0.1, 4.4), water, w / 2, 0.08, 0);
+  }
+  const part = (parent, x, y, z) => {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    parent.add(g);
+    return g;
+  };
+
+  function buffalo(parent, x, z, i) {
+    const g = part(parent, x, 0, z);
+    add(g, ball(1, 0.46, 0.5), buff, 0.75, 0.26, 0);
+    add(g, ball(0.34, 0.3, 0.26), buff, -0.15, 0.4, 0).rotation.z = -0.4;
+    const head = part(g, -0.38, 0.58, 0);
+    add(head, ball(0.32, 0.22, 0.22), buff, -0.12, 0, 0);
+    const chin = add(head, ball(0.17, 0.13, 0.18), muzzle, -0.4, -0.08, 0);
+    for (const s of [1, -1]) {
+      add(head, new THREE.TorusGeometry(0.25, 0.05, 10, 24, Math.PI * 1.15).rotateX(Math.PI / 2).rotateY(s * 0.5), horny, 0.12, 0.17, s * 0.3).rotation.x = s * -0.25;
+      add(head, ball(0.05, 0.07, 0.17), buff, 0.06, 0.02, s * 0.3);
+      add(head, ball(0.075), white, -0.24, 0.12, s * 0.15);
+      add(head, ball(0.04), pupil, -0.3, 0.13, s * 0.165);
+      add(head, ball(0.02), pupil, -0.56, -0.05, s * 0.07);
+    }
+    const away = [0.9, -0.7, 0.4][i % 3];
+    return (t, awake, at) => {
+      const look = Math.atan2(-z, at + x - 0.38); // straight at the bird
+      const k = pop(awake, 6);
+      head.rotation.y = away * (1 - k) + look * k;
+      head.rotation.z = -0.25 * k;
+      chin.position.z = Math.sin(t * 5 + i) * 0.05 * (1 - k); // chewing, until something odd flies by
+      g.position.y = Math.sin(t * 1.8 + x) * 0.03;
+    };
+  }
+
+  // Built 4.2 long and 4.1 high, facing the bird.
+  function elephant(parent, i) {
+    const g = part(parent, 0, 0, 0);
+    for (const x of [1.45, 3.2])
+      for (const s of [1, -1]) {
+        add(g, new THREE.CylinderGeometry(0.3, 0.34, 1.6, 20), elephantSkin, x, 0.8, s * 0.55);
+        add(g, new THREE.TorusGeometry(0.33, 0.05, 10, 28).rotateX(Math.PI / 2), brass, x, 0.35, s * 0.55);
+        for (const d of [-0.16, 0, 0.16]) add(g, ball(0.07, 0.09, 0.07, 10), ivory, x - 0.3, 0.07, s * 0.55 + d);
+      }
+    add(g, ball(1.4, 0.92, 1), elephantSkin, 2.4, 1.95, 0);
+    add(g, ball(0.98, 0.9, 1.07), cloth, 2.45, 2.03, 0);
+    add(g, new THREE.CylinderGeometry(0.03, 0.05, 1, 8), elephantSkin, 3.8, 1.7, 0).rotation.z = 0.15;
+    // the seat on its back
+    add(g, slab(1.4, 0.2, 1.4), brass, 2.45, 2.98, 0);
+    for (const x of [1.9, 3]) for (const s of [1, -1]) add(g, new THREE.CylinderGeometry(0.04, 0.04, 0.6, 10), brass, x, 3.32, s * 0.55);
+    add(g, new THREE.ConeGeometry(1.05, 0.42, 32), cabin, 2.45, 3.78, 0);
+    add(g, new THREE.TorusGeometry(1, 0.06, 10, 40).rotateX(Math.PI / 2), brass, 2.45, 3.58, 0);
+    add(g, ball(0.09), brass, 2.45, 4.01, 0);
+
+    const head = part(g, 1.15, 2.45, 0);
+    add(head, ball(0.68, 0.76, 0.66), elephantSkin);
+    add(head, ball(0.1, 0.3, 0.26), brass, -0.58, 0.36, 0).rotation.z = -0.5;
+    add(head, ball(0.06, 0.11, 0.1), cabin, -0.68, 0.36, 0);
+    const ears = [1, -1].map((s) => {
+      const ear = part(head, 0.12, 0.1, s * 0.5);
+      add(ear, ball(0.09, 0.68, 0.52), elephantSkin, 0, -0.08, s * 0.42);
+      add(ear, ball(0.05, 0.52, 0.38), earPink, -0.07, -0.08, s * 0.42);
+      add(head, ball(0.1), white, -0.5, 0.12, s * 0.38);
+      add(head, ball(0.055), pupil, -0.58, 0.13, s * 0.4);
+      const tusk = new THREE.CatmullRomCurve3([V(-0.4, -0.4, s * 0.32), V(-0.72, -0.68, s * 0.4), V(-1.05, -0.62, s * 0.4)]);
+      add(head, new THREE.TubeGeometry(tusk, 12, 0.07, 10), ivory);
+      add(head, ball(0.07), ivory, -1.05, -0.62, s * 0.4);
+      return ear;
+    });
+    const trunk = [];
+    let end = part(head, -0.5, -0.22, 0);
+    for (let k = 0; k < 9; k++) {
+      trunk.push(end);
+      const thick = 0.27 - k * 0.018;
+      add(end, ball(thick, 0.2, thick, 16), elephantSkin, 0, -0.08, 0);
+      end = part(end, 0, -0.2, 0);
+    }
+    const thrown = Array.from({ length: 12 }, () => add(g, ball(0.09, 0.09, 0.09, 8), marigold));
+    return (t, awake) => {
+      const k = pop(awake);
+      trunk.forEach((joint, j) => { joint.rotation.z = (1 - k) * (j ? 0.05 : -0.35) + k * (j ? -0.2 : -1) + Math.sin(t * 2.2 + i - j * 0.4) * 0.05; });
+      head.rotation.z = -0.12 * k;
+      ears.forEach((ear, j) => { ear.rotation.y = (j ? -1 : 1) * (0.3 + Math.sin(t * (3 + 6 * k)) * 0.28); });
+      g.position.y = Math.abs(Math.sin(t * 5 + i)) * 0.06 * k;
+      thrown.forEach((m, j) => {
+        const a = awake - 0.12 - j * 0.03;
+        m.visible = a > 0 && a < 1.5;
+        m.position.set(-0.6 - a * (0.6 + (j % 4) * 0.5), 3.1 + a * 3.4 - a * a * 4.2, ((j % 5) - 2) * a * 0.9);
+      });
+    };
+  }
+
   const build = {
-    small(g, w, h) {
+    uncle(g, w, h) {
+      const bed = part(g, w / 2, 0, 0);
+      const wide = Math.max(0.95, w);
+      for (const x of [1, -1]) {
+        for (const z of [1.9, -1.9]) {
+          add(bed, new THREE.CylinderGeometry(0.07, 0.05, 0.56, 12), timber, x * (wide / 2 - 0.07), 0.28, z);
+          add(bed, ball(0.09), brass, x * (wide / 2 - 0.07), 0.58, z);
+        }
+        add(bed, new THREE.CylinderGeometry(0.05, 0.05, 3.8, 12).rotateX(Math.PI / 2), timber, x * (wide / 2 - 0.07), 0.45, 0);
+      }
+      add(bed, slab(wide - 0.12, 0.05, 3.7, 0.02), weave, 0, 0.45, 0);
+      const pillow = add(bed, ball(0.36, 0.1, 0.26), cotton, 0, 0.54, -1.42);
+      pillow.rotation.x = 0.1;
+      add(bed, ball(0.33, 0.2, 0.95), sheet, 0, 0.55, 0.65);
+      for (const s of [1, -1]) add(bed, ball(0.09, 0.17, 0.09), skin, s * 0.14, 0.62, 1.58);
+      // the uncle, built sitting up and facing the camera
+      const uncle = part(bed, 0, 0.52, -0.22);
+      const belly = add(uncle, ball(0.32, 0.36, 0.28), cotton, 0, 0.24, 0.02);
+      const arms = [1, -1].map((s) => {
+        const arm = part(uncle, s * 0.28, 0.42, 0);
+        add(arm, ball(0.08, 0.26, 0.08), skin, 0, -0.2, 0);
+        add(arm, ball(0.09), skin, 0, -0.44, 0);
+        return arm;
+      });
+      const head = part(uncle, 0, 0.72, 0.02);
+      add(head, ball(0.23, 0.24, 0.23), skin);
+      add(head, ball(0.05), skin, 0, -0.01, 0.24);
+      add(head, ball(0.25, 0.13, 0.25), saffron, 0, 0.15, -0.03);
+      add(head, new THREE.TorusGeometry(0.2, 0.06, 10, 28).rotateX(Math.PI / 2), saffron, 0, 0.12, 0);
+      for (const s of [1, -1]) add(head, ball(0.11, 0.035, 0.04), hair, s * 0.09, -0.075, 0.215).rotation.z = s * 0.35;
+      const mouth = add(head, ball(0.06, 0.07, 0.03), pupil, 0, -0.15, 0.185);
+      const eyes = [1, -1].map((s) => {
+        const eye = part(head, s * 0.09, 0.045, 0.2);
+        add(eye, ball(0.06), white);
+        add(eye, ball(0.027), pupil, 0, 0, 0.05);
+        return eye;
+      });
+      const zs = [0, 1, 2].map(() => {
+        const z = add(bed, new THREE.PlaneGeometry(0.4, 0.4), snore);
+        z.castShadow = z.receiveShadow = false;
+        return z;
+      });
+      return (t, awake) => {
+        const k = pop(awake, 13);
+        uncle.rotation.x = -1.5 * (1 - k) + Math.sin(awake * 16) * 0.12 * Math.exp(-4 * awake) * k;
+        belly.scale.setScalar(1 + Math.sin(t * 3) * 0.07 * (1 - k));
+        for (const eye of eyes) eye.scale.set(1 + 0.25 * k, 0.12 + 1.2 * k, 1);
+        mouth.scale.setScalar(0.5 + k);
+        arms.forEach((arm, i) => { arm.rotation.z = (i ? -1 : 1) * (0.15 + 1.5 * k); });
+        zs.forEach((z, i) => {
+          const a = (t * 0.45 + i / 3) % 1;
+          z.visible = !awake;
+          z.position.set(-0.1 - a * 0.5, 0.95 + a * 1.1, -1.05);
+          z.scale.setScalar(0.4 + a);
+        });
+      };
+    },
+    cooker(g, w, h) {
+      const cookers = [-1.4, 0, 1.4].map((z, i) => {
+        for (const a of [0.5, 2.6, 4.7]) add(g, slab(0.24, 0.24, 0.24, 0.04), clay, w / 2 + Math.cos(a) * 0.36, 0.12, z + Math.sin(a) * 0.36);
+        const flames = [0, 1, 2, 3].map((k) => add(g, new THREE.ConeGeometry(0.08, 0.26, 8), fire, w / 2 + Math.cos(k * 1.57) * 0.2, 0.13, z + Math.sin(k * 1.57) * 0.2));
+        const pot = part(g, w / 2, 0.25, z);
+        add(pot, new THREE.LatheGeometry([[0, 0], [0.42, 0], [0.5, 0.08], [0.5, 0.6], [0.54, 0.62], [0.54, 0.69], [0.42, 0.77], [0.15, 0.83], [0, 0.83]].map((p) => new THREE.Vector2(...p)), 40), aluminium);
+        add(pot, slab(0.7, 0.1, 0.13, 0.04), dark, -0.2, 0.74, 0.28).rotation.y = 0.25;
+        for (const s of [1, -1]) add(pot, slab(0.16, 0.1, 0.24, 0.04), dark, 0, 0.5, s * 0.58);
+        const whistle = part(pot, 0, 0.83, 0);
+        add(whistle, new THREE.CylinderGeometry(0.035, 0.035, 0.14, 10), brass, 0, 0.05, 0);
+        add(whistle, new THREE.CylinderGeometry(0.1, 0.12, 0.17, 20), cabin, 0, 0.17, 0);
+        const puffs = Array.from({ length: 7 }, () => {
+          const m = add(g, ball(0.2, 0.2, 0.2, 12), steam);
+          m.castShadow = m.receiveShadow = false;
+          return m;
+        });
+        return (t, awake, x) => {
+          const rattle = awake ? Math.exp(-2 * awake) : Math.max(0, 1 - Math.max(0, x) / 11);
+          pot.rotation.x = Math.sin(t * 47 + i) * 0.07 * rattle;
+          pot.position.y = 0.25 + Math.abs(Math.sin(t * 38 + i * 2)) * 0.05 * rattle;
+          whistle.position.y = 0.83 + 0.16 * pop(awake, 14);
+          whistle.rotation.y = awake * 25;
+          flames.forEach((m, k) => { m.scale.y = 0.8 + Math.sin(t * 19 + k * 2) * 0.35; });
+          puffs.forEach((m, k) => {
+            const a = awake * 1.5 - k * 0.11;
+            m.visible = a > 0 && a < 1.3;
+            m.position.set(w / 2 + Math.sin(k * 2.4) * a * 0.35, 1.3 + a * 1.9, z + Math.cos(k * 2.4) * a * 0.35);
+            m.scale.setScalar(Math.max(0.01, 0.35 + a * 1.6 - a * a));
+          });
+        };
+      });
+      return (...now) => cookers.forEach((move) => move(...now));
+    },
+    pot(g, w, h) {
       for (const z of [-1.35, 0, 1.35]) {
         const pot = add(g, potShape, clay, w / 2, 0, z);
         pot.scale.set(0.62, h / 1.33, 0.62);
@@ -320,22 +556,69 @@ function makeObstacles() {
         band.scale.y = 1.6;
       }
     },
-    long(g, w) {
-      add(g, slab(w + 0.5, 0.16, 4.9, 0.07), stone, w / 2, 0.02, 0);
-      add(g, new THREE.BoxGeometry(w, 0.1, 4.4), water, w / 2, 0.08, 0);
+    buffalo(g, w) {
+      pond(g, w);
+      const n = Math.max(2, Math.round(w / 2.5));
+      const moves = Array.from({ length: n }, (_, i) => buffalo(g, ((i + 0.42) * w) / n, i % 2 ? 1 : -0.85, i));
+      return (...now) => moves.forEach((move) => move(...now));
+    },
+    croc(g, w) {
+      pond(g, w);
       const moves = [];
       const n = Math.max(2, Math.round(w / 2.7));
       for (let i = 0; i < n; i++) moves.push(croc(g, ((i + 0.55) * w) / n, i % 2 ? 0.95 : -0.55));
       return (t) => moves.forEach((move) => move(t));
     },
-    tall(g, w, h) {
+    laddoo(g, w, h) {
+      // a plate, then rows of 5, 4, 3, 2 and 1
+      const r = (h - 0.25) / (2 + 4 * 1.72);
+      const x = w / 2;
+      add(g, new THREE.CylinderGeometry(0.2, 0.42, 0.18, 32), brass, x, 0.09, 0);
+      const plate = add(g, new THREE.CylinderGeometry(1, 0.85, 0.1, 64), brass, x, 0.2, 0);
+      plate.scale.set(Math.max(0.6, w / 2 + 0.1), 1, r * 5.5);
+      const rows = [5, 4, 3, 2, 1].map((n, row) => {
+        const y = 0.25 + r + row * r * 1.72;
+        const line = part(g, x, y, 0);
+        for (let i = 0; i < n; i++) {
+          const one = part(line, 0, 0, (i - (n - 1) / 2) * r * 2);
+          one.rotation.set(i * 2 + row, i + row * 3, 0);
+          add(one, ball(r), sweet);
+          for (const d of directions(9)) add(one, ball(0.05, 0.05, 0.05, 8), d.y > 0 ? pistachio : ivory, d.x * r, d.y * r, d.z * r);
+        }
+        return line;
+      });
+      const top = rows[4];
+      const topY = top.position.y;
+      return (t, awake) => {
+        const shake = awake ? Math.exp(-1.2 * awake) : 0.12;
+        rows.forEach((line, row) => { line.position.z = Math.sin(t * 9 - row * 0.7) * 0.075 * row * shake; });
+        if (!awake) return;
+        // the top one hops off towards the camera and bounces away
+        const a = Math.max(0, awake - 0.35);
+        const ground = 0.25 + r - 0.25;
+        const fall = Math.sqrt((topY - ground) / 7);
+        top.position.z += a * 3.4;
+        top.position.y = a < fall ? topY - 7 * a * a : ground + Math.abs(Math.sin((a - fall) * 5)) * 1.3 * Math.exp(-(a - fall));
+        top.rotation.x = a * 7;
+      };
+    },
+    wall(g, w, h) {
       const wall = new THREE.BoxGeometry(w, h - 0.2, 4.6);
       const { position: p, normal: n, uv } = wall.attributes;
       for (let i = 0; i < uv.count; i++) uv.setXY(i, Math.abs(n.getX(i)) > 0.5 ? p.getZ(i) : p.getX(i), p.getY(i));
       add(g, wall, brick, w / 2, (h - 0.2) / 2, 0);
       add(g, slab(w + 0.22, 0.22, 4.85), stone, w / 2, h - 0.11, 0);
     },
-    boss(g, w, h) {
+    elephant(g, w, h) {
+      const n = Math.max(1, Math.round(w / 4.4));
+      const moves = Array.from({ length: n }, (_, i) => {
+        const one = part(g, (i * w) / n, 0, 0);
+        one.scale.set(w / n / 4.2, h / 4.1, 1.15);
+        return elephant(one, i);
+      });
+      return (...now) => moves.forEach((move) => move(...now));
+    },
+    truck(g, w, h) {
       const box = w * 0.74;
       const tall = h - 0.95;
       const mid = 0.95 + tall / 2;
@@ -370,8 +653,8 @@ function makeObstacles() {
   };
   return (o) => {
     const group = new THREE.Group();
-    const move = build[o.kind](group, o.w * PX, o.h * PX);
-    return { group, move, x: toX(o.x), w: o.w * PX, age: 0 };
+    const move = build[o.look](group, o.w * PX, o.h * PX);
+    return { group, move, x: toX(o.x), w: o.w * PX, awake: 0 };
   };
 }
 
@@ -383,8 +666,8 @@ function makeTile() {
     const m = add(tile, new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat('#fff', 0.95, { map, bumpMap: map, bumpScale: 1.5 }), TILE / 2, y, z);
     m.castShadow = false;
   };
-  flat(TILE, 160, paint(512, 512, speckle('#648b34', ['#4f7527', '#7fa544', '#93b355', '#3f631f'], 9000, 5), [10, 40]), 0, 0);
-  flat(TILE, 5.4, paint(512, 512, speckle('#b98a5a', ['#a27547', '#d0a474', '#8d6338', '#dcb88c'], 7000, 6), [8, 1]), 0.012, 0);
+  flat(TILE, 160, paint(1024, 1024, speckle('#648b34', ['#4f7527', '#7fa544', '#93b355', '#3f631f'], 30000, 6), [10, 40]), 0, 0);
+  flat(TILE, 5.4, paint(1024, 1024, speckle('#b98a5a', ['#a27547', '#d0a474', '#8d6338', '#dcb88c'], 24000, 8), [8, 1]), 0.012, 0);
 
   const wood = mat('#6e4a2c', 0.9);
   const leafy = (color) => mat(color, 0.7, { side: THREE.DoubleSide });
@@ -531,16 +814,45 @@ export function createScene(canvas) {
     return m;
   });
 
-  // feathers that fly off after a hit
-  const fluff = Array.from({ length: 26 }, () => {
-    const m = new THREE.Mesh(FEATHER, mat('#fff', 0.8));
-    m.scale.set(0.3, 0.3, 0.16);
-    m.visible = false;
-    m.userData.v = V(0, 0, 0);
-    scene.add(m);
-    return m;
-  });
-  let fluffAge = 9;
+  // Small things that fly off the bird: feathers after a hit, marigold petals after a clear.
+  function makeBurst(count, colors) {
+    let age = 9;
+    const bits = Array.from({ length: count }, (_, i) => {
+      const m = new THREE.Mesh(FEATHER, mat(colors[i % colors.length], 0.8));
+      m.scale.set(0.3, 0.3, 0.16);
+      m.visible = false;
+      m.userData.v = V(0, 0, 0);
+      scene.add(m);
+      return m;
+    });
+    return {
+      bits,
+      go(y, power) {
+        age = 0;
+        for (const m of bits) {
+          m.visible = true;
+          m.position.set(0, y, 0);
+          m.userData.v.set(Math.random() * 6 - 4, Math.random() * 5, Math.random() * 5 - 2).multiplyScalar(power);
+        }
+      },
+      move(dt) {
+        age += dt;
+        for (const m of bits) {
+          if (!m.visible) continue;
+          const { v } = m.userData;
+          v.y -= 5 * dt;
+          v.multiplyScalar(Math.exp(-1.6 * dt));
+          m.position.addScaledVector(v, dt);
+          m.rotation.x += v.z * dt * 2;
+          m.rotation.z += v.x * dt * 2;
+          m.visible = age < 1.8;
+        }
+      },
+    };
+  }
+  const fluff = makeBurst(26, ['#fff']);
+  const petals = makeBurst(48, ['#ff9a0d', '#ffc21a', '#ff5d8f', '#ff7a1a']);
+
 
   const makeObstacle = makeObstacles();
   const live = new Map();
@@ -552,9 +864,9 @@ export function createScene(canvas) {
     live.delete(o);
   };
 
-  // Build one of each now, so the first truck does not stutter.
-  for (const kind of ['small', 'long', 'tall', 'boss']) {
-    const o = { kind, x: W, w: 200, h: 150 };
+  // Build one of each now, so none of them stutters when it first appears.
+  for (const look of Object.keys(LOOKS)) {
+    const o = { look, x: W, w: 200, h: 150 };
     const item = makeObstacle(o);
     lane.add(item.group);
     live.set(o, item);
@@ -567,29 +879,59 @@ export function createScene(canvas) {
   let alt = 0;
   let shake = 0;
   let dressed;
-  let ratio = Math.min(2, devicePixelRatio || 1);
-  let slow = 0;
   let size = '';
+
+  // On a slow graphics chip, first drop the shadows of leaves and grass, then the extra pixels of a
+  // high-density screen. Never go below one pixel per screen pixel: that looks blurry.
+  let scale = 1;
+  let lean = false;
+  let settled = false;
+  let before; // { average, scale } while a lower resolution is on trial
+  let frames = -90; // loading is always slow, so it does not count
+  let total = 0;
+  const sharpness = () => {
+    const full = Math.min(2, devicePixelRatio || 1); // read each time: it changes with zoom and screen
+    return Math.max(Math.min(1, full), full * scale);
+  };
+  function adapt(dt) {
+    if (settled || ++frames <= 0) return;
+    total += dt;
+    if (frames < 60) return;
+    const average = total / frames;
+    frames = total = 0;
+    if (before) {
+      // Fewer pixels did not help, as when the browser itself is limited to 30 frames. Undo it.
+      if (average > before.average * 0.9) {
+        scale = before.scale;
+        settled = true;
+      }
+      before = undefined;
+    } else if (average > 0.028) {
+      if (!lean) {
+        lean = true;
+        for (const tile of tiles) tile.traverse((m) => { if (m.isInstancedMesh) m.castShadow = false; });
+      } else if (sharpness() > 1) {
+        before = { average, scale };
+        scale *= 0.75;
+      } else {
+        settled = true;
+      }
+    }
+  }
 
   return {
     hit() {
       shake = 1;
-      fluffAge = 0;
-      for (const m of fluff) {
-        m.visible = true;
-        m.position.set(0, alt + 0.7, 0);
-        m.material.color.set(dressed.body);
-        m.userData.v.set(Math.random() * 6 - 4, Math.random() * 5, Math.random() * 5 - 2);
-      }
+      for (const m of fluff.bits) m.material.color.set(dressed.body);
+      fluff.go(alt + 0.7, 1);
+    },
+    cheer(won = false) {
+      petals.go(won ? 2.4 : alt + 0.9, 1.3); // after a win the camera is down by the ground
     },
 
     draw(g, playing, t, moved, dt) {
-      // A slow graphics chip gets fewer pixels, not a slower game.
-      slow = dt > 0.028 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 40 && ratio > 0.75) {
-        ratio = Math.max(0.75, ratio * 0.75);
-        slow = 0;
-      }
+      adapt(dt);
+      const ratio = sharpness();
       const [w, h] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
       if (size !== `${w} ${h} ${ratio}`) {
         size = `${w} ${h} ${ratio}`;
@@ -623,17 +965,8 @@ export function createScene(canvas) {
         ring.material.opacity = (1 - a) * loud * 0.8;
       }
 
-      fluffAge += dt;
-      for (const m of fluff) {
-        if (!m.visible) continue;
-        const { v } = m.userData;
-        v.y -= 5 * dt;
-        v.multiplyScalar(Math.exp(-1.6 * dt));
-        m.position.addScaledVector(v, dt);
-        m.rotation.x += v.z * dt * 2;
-        m.rotation.z += v.x * dt * 2;
-        m.visible = fluffAge < 1.8;
-      }
+      fluff.move(dt);
+      petals.move(dt);
 
       lane.visible = playing;
       for (const o of g.obstacles)
@@ -646,7 +979,10 @@ export function createScene(canvas) {
         // The game forgets an obstacle just behind the bird. Let it roll out of view first.
         item.x = g.obstacles.includes(o) ? toX(o.x) : item.x - g.speed * PX * dt;
         item.group.position.x = item.x;
-        item.move?.(t);
+        // It hears a shout from close by, and notices the bird overhead in any case.
+        const front = item.x - (CHICKEN.w / 2) * PX;
+        if (item.awake || (!o.hit && (front < 0 || (front < 2.6 && g.level > 0.25)))) item.awake += dt;
+        item.move?.(t, item.awake, item.x);
         if (!playing || item.x + item.w < -14) drop(o, item);
       }
 

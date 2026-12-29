@@ -1,4 +1,4 @@
-import { birdFor, CHICKEN, KINDS, newGame, nextObstacle, step, stretch, toLevel } from './game.js';
+import { birdFor, CHICKEN, GOAL, KINDS, newGame, nextBird, nextObstacle, step, stretch, toLevel } from './game.js';
 import { createScene } from './scene.js';
 
 const $ = (id) => document.getElementById(id);
@@ -138,7 +138,7 @@ function show(title, text, sub, buttons = false) {
   $('title').textContent = title;
   $('text').textContent = text;
   $('sub').textContent = sub;
-  $('buttons').hidden = $('how').hidden = $('board').hidden = !buttons;
+  $('buttons').hidden = $('how').hidden = $('goal').hidden = $('board').hidden = !buttons;
 }
 const home = (title, sub) => show(title, 'ठीक करके फिर से चीखो।', sub, true);
 
@@ -167,13 +167,14 @@ async function start(keys) {
 
 async function finish() {
   playing = false;
-  const { score, bestScream } = game;
+  const { score, bestScream, won, bonus } = game;
   const bird = birdFor(score);
   if (!useKeys && !score) calibration = undefined; // it may have measured wrong, so measure again
   show(
-    `तुम हो: ${bird.name}!`,
-    `स्कोर ${score} · सबसे लंबी चीख ${bestScream.toFixed(1)} सेकंड`,
-    useKeys ? `${bird.en}. Practice runs are not on the leaderboard.` : `You are a ${bird.en}. Shout again to become a better bird!`,
+    won ? '🏆 जीत गए!' : `तुम हो: ${bird.name}!`,
+    `स्कोर ${score}${won ? ` (❤️ बोनस +${bonus})` : ''} · सबसे लंबी चीख ${bestScream.toFixed(1)} सेकंड`,
+    (won ? `You won! You became the ${bird.en}. Keep more hearts for a bigger score.` : `You hit 3 obstacles. ${GOAL - score} more points to win.`)
+      + (useKeys ? ' Practice runs are not on the leaderboard.' : ''),
     true,
   );
   $('micword').textContent = '🎤 फिर से चीखो';
@@ -219,7 +220,13 @@ const set = (id, value) => { if ($(id).textContent !== value) $(id).textContent 
 function drawHud(g) {
   set('score', String(g.score));
   set('lives', '❤️'.repeat(g.lives) + '🖤'.repeat(3 - g.lives));
-  set('bird', birdFor(g.score).name);
+  const bird = birdFor(g.score);
+  const better = nextBird(g.score);
+  set('birdname', bird.name);
+  if (better) {
+    $('progress').value = (g.score - bird.min) / (better.min - bird.min);
+    set('togo', `${better.min === GOAL ? '🏆 ' : ''}${better.name}: ${better.min - g.score} to go`);
+  }
   set('toast', g.t < toast.until ? toast.text : '');
 
   // loudness meter, with a mark at what the next obstacle needs
@@ -247,13 +254,16 @@ function frame(now) {
     moved += game.speed * dt;
     cluckInFlight();
     for (const event of game.events.splice(0)) {
-      if (event === 'over') finish();
-      else {
-        toast = { text: pick(event === 'hit' ? TEASE : PRAISE), until: game.t + 1.3 };
-        if (event === 'hit') {
-          sing(SQUAWK, 0.8);
-          scene.hit();
-        }
+      if (event === 'over') {
+        if (game.won) scene.cheer(true);
+        finish();
+      } else if (event === 'hit') {
+        toast = { text: `💔 ${game.lives} ${game.lives === 1 ? 'heart' : 'hearts'} left · ${pick(TEASE)}`, until: game.t + 1.8 };
+        sing(SQUAWK, 0.8);
+        scene.hit();
+      } else { // cleared: the event is the points, such as "+10"
+        toast = { text: `${event} ${pick(PRAISE)}`, until: game.t + 1.3 };
+        scene.cheer();
       }
     }
   } else {

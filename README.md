@@ -21,6 +21,10 @@ Tests: `npm test`. Set `DATABASE_URL` to include the login and leaderboard test.
 - `POTATO_CLIENT_ID`, `POTATO_CLIENT_SECRET`: a Potato client with redirect address `https://shout-hop.coditas.net/auth/callback`
 - `SESSION_SECRET`: 32 or more random characters
 
+## Rules
+
+Reach 900 points to become the Falcon and win. Each heart left adds 100 points. Three hits lose the game.
+
 ## Tuning
 
 The 3D scene is in `public/scene.js`, drawn with Three.js. Obstacle heights, hold times, gaps and speed are in `spawn()` and `step()` in `public/game.js`.

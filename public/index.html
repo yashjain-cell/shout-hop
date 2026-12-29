@@ -14,7 +14,7 @@
   <div id="hud" aria-hidden="true">
     <div class="glass" id="stats"><b id="score">0</b><span id="lives"></span></div>
     <div id="call"><strong id="word"></strong><span id="hint"></span></div>
-    <div class="glass" id="bird"></div>
+    <div class="glass" id="bird"><b id="birdname"></b><progress id="progress" value="0"></progress><span id="togo" lang="en"></span></div>
     <div id="meter"><i id="fill"></i><i id="need"></i></div>
     <div id="toast"></div>
   </div>
@@ -34,11 +34,12 @@
           <button id="mic"><span id="micword">🎤 चीखना शुरू करो</span><small lang="en">Play with your voice</small></button>
           <button id="keys" class="quiet" lang="en">Practise<small>Hold space or touch</small></button>
         </div>
+        <p id="goal" lang="en">🏆 Reach 900 points to win. 3 hits and you are out.</p>
         <ul id="how" lang="en">
-          <li><b>Pot</b>Short shout</li>
-          <li><b>Crocodiles</b>Long shout</li>
-          <li><b>Wall</b>Loud shout</li>
-          <li><b>Truck</b>Loud and long</li>
+          <li><b>Short shout</b>Uncle, cooker, pots</li>
+          <li><b>Long shout</b>Buffaloes, crocodiles</li>
+          <li><b>Loud shout</b>Laddoos, wall</li>
+          <li><b>Loud and long</b>Elephants, truck</li>
         </ul>
       </section>
       <section id="board" class="glass">

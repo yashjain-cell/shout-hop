@@ -10,6 +10,20 @@ export const KINDS = {
   boss: { points: 50, words: ['बचाओ', 'भागो', 'हा'], roman: ['BACHAAOOO!!', 'BHAAGOOO!!', 'HAAAAAA!!'], tip: 'पूरी ताक़त! ज़ोर से और लंबा!' },
 };
 
+// What an obstacle looks like. Its kind alone decides the size and points.
+export const LOOKS = {
+  pot: { kind: 'small' },
+  uncle: { kind: 'small', word: 'उठो', roman: 'UTHO!' },
+  cooker: { kind: 'small' },
+  croc: { kind: 'long' },
+  buffalo: { kind: 'long' },
+  wall: { kind: 'tall' },
+  laddoo: { kind: 'tall' },
+  truck: { kind: 'boss' },
+  elephant: { kind: 'boss' },
+};
+export const OPENING = ['uncle', 'cooker', 'buffalo', 'laddoo', 'elephant']; // a new surprise each time
+
 export const BIRDS = [
   { min: 0, name: 'चूज़ा', en: 'Chick', body: '#ffd84d', wing: '#f5b921' },
   { min: 100, name: 'मुर्गी', en: 'Hen', body: '#ffffff', wing: '#e3dccf' },
@@ -18,6 +32,9 @@ export const BIRDS = [
   { min: 900, name: 'बाज़', en: 'Falcon', body: '#6b4a34', wing: '#3d291c' },
 ];
 export const birdFor = (score) => BIRDS.findLast((b) => score >= b.min);
+export const nextBird = (score) => BIRDS.find((b) => score < b.min);
+export const GOAL = BIRDS.at(-1).min; // becoming the last bird wins
+export const HEART_BONUS = 100; // for each heart left at the win
 
 // Avagraha is how Hindi writes a stretched vowel: हाऽऽऽ
 export const stretch = (word, seconds) => word + 'ऽ'.repeat(Math.min(8, Math.floor(seconds * 5)));
@@ -31,21 +48,23 @@ export function toLevel(db, floor, max) {
 export function newGame(rand = Math.random) {
   return {
     rand, t: 0, alt: 0, level: 0, lives: 3, score: 0, count: 0, speed: 260,
-    obstacles: [], scream: 0, bestScream: 0, hurtUntil: 0, over: false, events: [],
+    obstacles: [], scream: 0, bestScream: 0, hurtUntil: 0, over: false, won: false, bonus: 0, events: [],
   };
 }
 
 function spawn(g) {
   const n = g.count++;
   const d = Math.min(1, n / 40);
-  const kind = n < 2 ? 'small' : n % 5 === 4 ? 'boss' : ['small', 'long', 'tall'][Math.floor(g.rand() * 3)];
+  const any = (list) => list[Math.floor(g.rand() * list.length)];
+  const kind = LOOKS[OPENING[n]]?.kind ?? (n % 5 === 4 ? 'boss' : any(['small', 'long', 'tall']));
+  const look = OPENING[n] ?? any(Object.keys(LOOKS).filter((name) => LOOKS[name].kind === kind));
   const h = { small: 70, long: 50, tall: 165 + 45 * d, boss: 205 + 45 * d }[kind];
   const hold = { small: 0.18, long: 1.3 + 1.2 * d, tall: 0.18, boss: 0.9 + 0.9 * d }[kind];
   g.speed = 260 + 160 * d;
   const pick = Math.floor(g.rand() * 3);
   g.obstacles.push({
-    kind, h, x: W, w: hold * g.speed,
-    word: KINDS[kind].words[pick], roman: KINDS[kind].roman[pick],
+    kind, look, h, x: W, w: hold * g.speed,
+    word: LOOKS[look].word ?? KINDS[kind].words[pick], roman: LOOKS[look].roman ?? KINDS[kind].roman[pick],
     need: (h + 30) / FLY, hit: false, passed: false,
   });
 }
@@ -84,7 +103,14 @@ export function step(g, level, dt) {
       o.passed = true;
       if (!o.hit) {
         g.score += KINDS[o.kind].points;
-        g.events.push('pass');
+        g.events.push(`+${KINDS[o.kind].points}`);
+        if (g.score >= GOAL) {
+          g.won = g.over = true;
+          g.bonus = g.lives * HEART_BONUS;
+          g.score += g.bonus;
+          g.events.push('over');
+          return;
+        }
       }
     }
   }
